@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblia de Auditoría de Sistemas – ITAF e IIA</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1b2433;--mut:#5b6677;--pri:#16365c;--acc:#2a7a9b;--bd:#d9e0ea}
+@media(prefers-color-scheme:dark){:root{--bg:#10151d;--card:#19212d;--tx:#e8edf5;--mut:#9aa7ba;--pri:#8fc2e6;--acc:#5fb3d6;--bd:#2c3748}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:#16365c;color:#fff;padding:18px 16px}header h1{margin:0;font-size:1.3rem}header p{margin:4px 0 0;opacity:.8;font-size:.85rem}
+main{max-width:1000px;margin:0 auto;padding:14px}
+#q{width:100%;padding:12px 14px;font-size:1rem;border:2px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)}
+#q:focus{outline:none;border-color:var(--acc)}
+.tags{margin:12px 0;display:flex;flex-wrap:wrap;gap:6px}
+.tag{border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:16px;padding:3px 11px;font-size:.82rem;cursor:pointer}
+.tag.on,.tag:hover{background:var(--acc);color:#fff}
+#info{color:var(--mut);font-size:.85rem;margin:6px 0}
+.card{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--pri);border-radius:8px;padding:12px 14px;margin:10px 0}
+.card h3{margin:0 0 6px;font-size:1rem;color:var(--pri)}
+.card p,.card ul{margin:3px 0}.card ul{padding-left:20px}
+.card b{color:var(--acc)}
+.kw{font-size:.75rem;color:var(--mut);margin-top:6px}
+mark{background:#ffe27a;color:#000;border-radius:2px}
+</style>
+</head>
+<body>
+<header><h1>Biblia de Auditoría de Sistemas</h1><p>Grupo 5 · Normas profesionales de auditoría: ITAF (ISACA) e IIA (Normas Globales de Auditoría Interna 2024)</p></header>
+<main>
+<input id="q" type="search" placeholder="Buscar: palabra clave, numeral (ej. 1205, 13.2), control o concepto…" autofocus>
+<div class="tags" id="tags"></div>
+<div id="info"></div>
+<div id="res"></div>
+</main>
+<script>
+// Campos: n=numeral, t=título, k=palabras clave, o=objetivo, e=evidencia, p=prueba/técnica, r=riesgo
+const F=[
+{n:"ITAF 1001 · IIA GIAS 6.1–6.2",t:"Estatuto de auditoría",k:["estatuto","gobierno"],o:"Formalizar propósito, autoridad y responsabilidad de la función de auditoría ante la alta dirección y el comité.",e:["Estatuto/mandato aprobado","Actas del comité o junta que lo aprueban","Revisión periódica del estatuto"],p:"Inspección documental y verificación de aprobación y vigencia.",r:"Función sin respaldo formal: acceso limitado a información y alcance restringido."},
+{n:"ITAF 1002 · IIA GIAS 7.1",t:"Independencia organizacional",k:["independencia","gobierno"],o:"Asegurar que la auditoría reporte a un nivel que le permita actuar sin interferencias.",e:["Organigrama","Línea de reporte funcional al comité","Aprobación de presupuesto y evaluación del director de auditoría"],p:"Inspección de organigrama e indagación con el comité y la gerencia.",r:"Alcance limitado o informes alterados por presión de la gerencia auditada."},
+{n:"ITAF 1003 · IIA GIAS 2.1–2.3",t:"Independencia profesional y objetividad",k:["independencia","objetividad","ética"],o:"Garantizar una actitud imparcial y revelar cualquier impedimento a la objetividad.",e:["Declaraciones anuales de conflicto de interés","Rotación de asignaciones","Registro de servicios previos del auditor al área"],p:"Revisión de declaraciones y cruce con asignaciones de trabajos.",r:"Conclusiones sesgadas por conflictos de interés o autorrevisión."},
+{n:"ITAF 1005 · IIA GIAS 4.2",t:"Debido cuidado profesional",k:["debido cuidado","calidad"],o:"Ejecutar el trabajo con diligencia, escepticismo y cumplimiento de las normas.",e:["Programa de trabajo","Papeles de trabajo con revisiones","Evidencia de escepticismo (pruebas de contraste)"],p:"Revisión de papeles de trabajo y re-ejecución de una muestra de pruebas.",r:"Errores u omisiones no detectados; responsabilidad profesional y reputacional."},
+{n:"ITAF 1006 · IIA GIAS 3.1–3.2",t:"Competencia y desarrollo profesional",k:["competencia","CPD"],o:"Asegurar que el equipo posee conocimientos y habilidades de TI y auditoría suficientes.",e:["Hojas de vida y certificaciones (CISA, CIA)","Plan y horas de capacitación (CPE/CPD)","Matriz de competencias vs. trabajos"],p:"Inspección de certificaciones y comparación con el perfil requerido.",r:"Hallazgos técnicamente erróneos o riesgos de TI no identificados."},
+{n:"ITAF 1007–1008",t:"Aserciones y criterios",k:["aserciones","criterios"],o:"Definir el asunto auditado y los criterios contra los cuales se evaluará.",e:["Carta de compromiso","Criterios aceptados (marco, norma, política)","Aserciones de la gerencia"],p:"Indagación y comparación de criterios con marcos reconocidos.",r:"Conclusiones no verificables por falta de criterios claros."},
+{n:"ITAF 1201 · IIA GIAS 13.3–13.6",t:"Planificación del trabajo",k:["planificación","alcance"],o:"Definir objetivos, alcance, recursos y programa de trabajo de cada encargo.",e:["Memorando de planificación","Programa de trabajo aprobado","Cronograma y asignación de recursos"],p:"Inspección documental del plan y verificación de alineación con riesgos.",r:"Trabajo desenfocado, fuera de plazo o con alcance insuficiente."},
+{n:"ITAF 1202 · IIA GIAS 9.4, 13.2",t:"Evaluación de riesgos en la planificación",k:["riesgos","planificación"],o:"Orientar el plan y el alcance de la auditoría hacia las áreas de mayor riesgo.",e:["Universo de auditoría","Matriz de riesgos y priorización","Plan anual basado en riesgos"],p:"Re-ejecución de la priorización y comparación con riesgos del negocio.",r:"Recursos en áreas de bajo riesgo mientras riesgos críticos quedan sin cubrir."},
+{n:"ITAF 1204",t:"Materialidad",k:["materialidad","riesgos"],o:"Determinar umbrales de importancia para evaluar el efecto de los hallazgos.",e:["Criterio de materialidad documentado","Justificación del umbral","Evaluación de deficiencias acumuladas"],p:"Revisión del criterio y recálculo sobre hallazgos agregados.",r:"Omitir deficiencias relevantes o reportar asuntos triviales."},
+{n:"ITAF 1205 · IIA GIAS 14.1",t:"Evidencia de auditoría",k:["evidencia","documentación"],o:"Obtener evidencia suficiente, fiable, relevante y útil que respalde las conclusiones.",e:["Logs, configuraciones, capturas","Confirmaciones y entrevistas","Reportes y consultas con integridad verificada"],p:"Inspección, observación, re-ejecución, CAATs y muestreo; validar integridad de reportes.",r:"Conclusiones sin sustento o basadas en datos manipulados."},
+{n:"ITAF 1203 · IIA GIAS 12.3",t:"Supervisión del trabajo",k:["supervisión","calidad"],o:"Garantizar que el trabajo cumple objetivos y normas mediante revisión oportuna.",e:["Evidencia de revisión (firmas, notas)","Lista de verificación de supervisión","Registro de puntos pendientes resueltos"],p:"Inspección de papeles de trabajo en busca de revisión documentada.",r:"Errores no corregidos antes de emitir el informe."},
+{n:"ITAF 1206",t:"Uso del trabajo de otros expertos",k:["expertos"],o:"Evaluar competencia, independencia y calidad del trabajo de terceros utilizado.",e:["Evaluación del experto","Alcance y resultados de su trabajo","Acuerdo de servicios"],p:"Revisión de credenciales y re-ejecución de una muestra de su trabajo.",r:"Apoyarse en trabajo deficiente o no objetivo."},
+{n:"ITAF 1207 · IIA GIAS 11.x",t:"Irregularidades y actos ilegales (fraude)",k:["fraude","riesgos"],o:"Considerar el riesgo de fraude y comunicar indicios oportunamente.",e:["Evaluación de riesgo de fraude","Alertas y logs anómalos","Protocolo de escalamiento"],p:"Analítica de datos con CAATs (duplicados, transacciones atípicas) e indagación.",r:"Fraude no detectado con pérdidas económicas y sanciones legales."},
+{n:"ITAF 1401 · IIA GIAS 15.1",t:"Informe de auditoría",k:["informe","hallazgos"],o:"Comunicar objetivos, alcance, hallazgos y conclusiones de forma clara y oportuna.",e:["Borrador y informe final","Respuestas de la gerencia","Registro de distribución"],p:"Revisión de que cada conclusión esté respaldada por evidencia documentada.",r:"Informe impreciso, tardío o sin soporte que no impulsa acciones."},
+{n:"ITAF 1402 · IIA GIAS 15.2",t:"Seguimiento a recomendaciones",k:["seguimiento","hallazgos"],o:"Verificar que los planes de acción acordados se implementen.",e:["Planes de acción con responsable y fecha","Evidencia de cierre","Reporte de estado al comité"],p:"Re-inspección de la evidencia de cierre y pruebas de efectividad.",r:"Hallazgos recurrentes que mantienen la exposición al riesgo."},
+{n:"IIA GIAS 14.2–14.4",t:"Hallazgos y recomendaciones",k:["hallazgos","criterios"],o:"Estructurar hallazgos (criterio, condición, causa, efecto) y recomendaciones viables.",e:["Matriz de hallazgos","Análisis de causa raíz","Plan de acción acordado"],p:"Validación de hechos con el auditado y revisión de la causa raíz.",r:"Recomendaciones inaplicables que no corrigen la causa."},
+{n:"IIA GIAS 14.6",t:"Documentación del encargo",k:["documentación","evidencia"],o:"Conservar papeles de trabajo que soporten análisis y conclusiones.",e:["Papeles de trabajo indexados","Política de retención y custodia","Control de acceso al archivo"],p:"Inspección de completitud y trazabilidad de una muestra de papeles.",r:"Imposibilidad de sustentar el trabajo ante disputas o revisiones externas."},
+{n:"IIA GIAS 5.1–5.2",t:"Confidencialidad",k:["confidencialidad","ética"],o:"Proteger la información obtenida durante la auditoría y usarla solo para fines autorizados.",e:["Acuerdos de confidencialidad","Controles de acceso a papeles","Política de manejo de información"],p:"Inspección de accesos y pruebas de revisión de permisos del repositorio.",r:"Fuga de información sensible y pérdida de confianza."},
+{n:"IIA GIAS 1.1–1.3 · Código de Ética ISACA",t:"Integridad y conducta ética",k:["integridad","ética"],o:"Asegurar honestidad, coraje profesional y cumplimiento legal y ético.",e:["Código de ética firmado","Registro de incumplimientos","Canal de denuncias"],p:"Indagación y revisión de casos de conducta reportados.",r:"Prácticas indebidas que deterioran la credibilidad de la auditoría."},
+{n:"IIA GIAS 12.1 · Principio 12",t:"Programa de aseguramiento y mejora de calidad",k:["calidad","supervisión"],o:"Evaluar la conformidad con las normas y mejorar continuamente la función.",e:["Autoevaluación interna","Informe de evaluación externa (cada 5 años)","Indicadores de desempeño"],p:"Revisión del programa y de sus resultados frente a las normas.",r:"Incumplimiento de normas no detectado y baja calidad sostenida."}
+];
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const tags=[...new Set(F.flatMap(f=>f.k))].sort((a,b)=>a.localeCompare(b,"es"));
+const q=document.getElementById("q"),res=document.getElementById("res"),info=document.getElementById("info"),tg=document.getElementById("tags");
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function hl(s,w){let o=esc(s);w.forEach(x=>{if(!x)return;const r=new RegExp("("+x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi");o=o.replace(r,"<mark>$1</mark>")});return o}
+function render(){
+ const v=q.value.trim(),w=norm(v).split(/\s+/).filter(Boolean);
+ const m=F.filter(f=>{const blob=norm([f.n,f.t,f.k.join(" "),f.o,f.e.join(" "),f.p,f.r].join(" "));return w.every(x=>blob.includes(x))});
+ tg.querySelectorAll(".tag").forEach(b=>b.classList.toggle("on",norm(b.textContent)===norm(v)));
+ info.textContent=`${m.length} ficha(s) de ${F.length} · ${tags.length} palabras clave`;
+ const hw=v.split(/\s+/);
+ res.innerHTML=m.length?m.map(f=>`<article class="card"><h3>${hl(f.t,hw)}</h3>
+<p><b>Norma / Numeral:</b> ${hl(f.n,hw)}</p>
+<p><b>Objetivo de control:</b> ${hl(f.o,hw)}</p>
+<p><b>Evidencia esperada:</b></p><ul>${f.e.map(x=>`<li>${hl(x,hw)}</li>`).join("")}</ul>
+<p><b>Prueba / Técnica:</b> ${hl(f.p,hw)}</p>
+<p><b>Riesgo asociado:</b> ${hl(f.r,hw)}</p>
+<div class="kw">Palabras clave: ${f.k.join(" · ")}</div></article>`).join(""):"<p>Sin resultados. Prueba con otra palabra clave o numeral.</p>";
+}
+tags.forEach(t=>{const b=document.createElement("button");b.className="tag";b.textContent=t;b.onclick=()=>{q.value=norm(q.value.trim())===norm(t)?"":t;render()};tg.appendChild(b)});
+q.addEventListener("input",render);render();
+</script>
+</body>
+</html>
